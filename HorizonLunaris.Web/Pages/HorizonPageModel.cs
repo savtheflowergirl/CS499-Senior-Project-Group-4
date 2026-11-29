@@ -3,6 +3,7 @@ using HorizonLunaris.Domain.Enums;
 using HorizonLunaris.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using System.Security.Claims;
 
 namespace HorizonLunaris.Web.Pages;
 
@@ -30,7 +31,10 @@ public abstract class HorizonPageModel(IHorizonApiClient api) : PageModel
     protected async Task LoadUsersAsync(CancellationToken ct)
     {
         Users = await Api.GetUsersAsync(ct);
-        var id = HttpContext.Session.GetInt32(UserHeaderHandler.SessionKey);
-        CurrentUser = Users.FirstOrDefault(u => u.Id == id);
+        var idValue = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        CurrentUser = int.TryParse(idValue, out var id)
+            ? Users.FirstOrDefault(u => u.Id == id)
+            : null;
     }
 }

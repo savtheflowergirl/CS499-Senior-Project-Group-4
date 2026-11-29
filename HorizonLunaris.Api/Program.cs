@@ -30,7 +30,7 @@ builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.Configure<EmailSmtpOptions>(builder.Configuration.GetSection(EmailSmtpOptions.SectionName));
 
 // ---- Services: ADD YOUR OWN LINE ONLY. Do not reorder or reformat other lines. ----
-builder.Services.AddScoped<ICurrentUser, HeaderCurrentUser>();
+builder.Services.AddScoped<ICurrentUser, AuthenticatedCurrentUser>();
 builder.Services.AddScoped<INotificationService, EmailNotificationService>();
 builder.Services.AddScoped<IEmailSenderSettingsService, EmailSenderSettingsService>();
 builder.Services.AddScoped<IUserManagementService, UserManagementService>();

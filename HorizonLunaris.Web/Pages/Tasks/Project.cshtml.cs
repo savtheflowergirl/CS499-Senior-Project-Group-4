@@ -264,39 +264,6 @@ public class ProjectModel(IHorizonApiClient api) : HorizonPageModel(api)
         return RedirectToPage(new { id });
     }
 
-    // Delete task using the selected chain deletion option; SM
-    public async Task<IActionResult> OnPostDeleteTaskAsync(
-        int id,
-        int taskId,
-        TaskDeletionMode deletionMode,
-        CancellationToken ct)
-    {
-        try
-        {
-            // Send the selected deletion option to the API; SM
-            var request = new DeleteTaskRequest(deletionMode);
-
-            await Api.DeleteTaskAsync(taskId, request, ct);
-
-            Message = deletionMode switch
-            {
-                TaskDeletionMode.DeleteChildren =>
-                    "Task and all its subtasks deleted successfully.",
-
-                TaskDeletionMode.KeepChildren =>
-                    "Task deleted successfully. Its subtasks were preserved.",
-
-                _ => "Task deleted successfully."
-            };
-        }
-        catch (Exception ex) when (
-            ex is HttpRequestException or ApiException)
-        {
-            ErrorMessage = ex.Message;
-        }
-
-        return RedirectToPage(new { id });
-    }
 
     // ----- Feature 2 -----
 

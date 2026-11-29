@@ -2,13 +2,13 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Claims;
-using Horizon_Lunaris_UI.Models;
+using HorizonLunaris.Web.Models;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
-namespace Horizon_Lunaris_UI.Controllers;
+namespace HorizonLunaris.Web.Controllers;
 
 public class AccountController(
     IHttpClientFactory httpClientFactory) : Controller
@@ -18,7 +18,7 @@ public class AccountController(
     public IActionResult Login()
     {
         if (User.Identity?.IsAuthenticated == true)
-            return RedirectToAction("Index", "Home");
+            return Redirect("/");
 
         return View(new LoginViewModel());
     }
@@ -102,7 +102,7 @@ public class AccountController(
                 CookieAuthenticationDefaults.AuthenticationScheme,
                 new ClaimsPrincipal(identity));
 
-            return RedirectToAction("Index", "Home");
+            return Redirect("/");
         }
     }
 

@@ -1,7 +1,7 @@
 
 using System.ComponentModel.DataAnnotations;
 
-namespace Horizon_Lunaris_UI.Models;
+namespace HorizonLunaris.Web.Models;
 
 public class LoginViewModel
 {

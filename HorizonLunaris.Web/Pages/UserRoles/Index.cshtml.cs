@@ -3,11 +3,18 @@ using HorizonLunaris.Contracts;
 using HorizonLunaris.Domain.Enums;
 using HorizonLunaris.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 
 namespace HorizonLunaris.Web.Pages.UserRoles;
 
 public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
 {
+
+    public int? CurrentUserId =>
+    int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id)
+        ? id
+        : null;
+
     private readonly IHorizonApiClient _api = api;
 
     // GET /UserRoles?Search=ell
@@ -19,8 +26,6 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
     [BindProperty] public string NewEmail { get; set; } = "";
     [BindProperty] public UserRole NewRole { get; set; } = UserRole.TeamMember;
 
-    // The user chosen in the sidebar picker (same session key the API client uses)
-    public int? CurrentUserId => HttpContext.Session.GetInt32(UserHeaderHandler.SessionKey);
 
     public async Task OnGetAsync(CancellationToken ct)
     {

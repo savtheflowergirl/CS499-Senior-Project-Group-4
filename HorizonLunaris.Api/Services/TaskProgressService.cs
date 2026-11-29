@@ -1,8 +1,11 @@
 using HorizonLunaris.Contracts;
 using HorizonLunaris.Data;
+using HorizonLunaris.Domain.Entities;
 using HorizonLunaris.Domain.Enums;
 using Microsoft.EntityFrameworkCore;
-using HorizonLunaris.Domain.Entities;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace HorizonLunaris.Api.Services;
 
@@ -14,45 +17,21 @@ public class TaskProgressService(
     IDependencyService dependencies,
     INotificationService notifications) : ITaskProgressService
 {
-        public async Task<StatusUpdateResult> UpdateStatusAsync(
+    public async Task<StatusUpdateResult> UpdateStatusAsync(
         int taskId,
         UpdateStatusRequest request,
         CancellationToken ct = default)
-{
-    // find the task in DB;SM
-    var task = await db.Tasks
-        .Include(t => t.Assignees)
-        .Include(t => t.Prerequisites)
-        .FirstOrDefaultAsync(t => t.Id == taskId, ct);
-    if (task == null)
-        throw new NotFoundException("Task not found.");
-    // make sure valid user is changing status;SM
-    var user = await currentUser.GetRequiredAsync(ct);
-    if (user.Role is not (UserRole.ProjectManager or UserRole.Admin) &&
-        task.Assignees.All(assignee => assignee.Id != user.Id))
-        throw new ForbiddenException("You cannot change this task's status.");
-    // ensure task status is availiable;SM
-    if (!Enum.IsDefined(request.Status))
-        throw new BusinessRuleException("Invalid task status.");
-    // make sure task isnt blocked
-    if (task.Status == TaskItemStatus.Blocked &&
-        (request.Status == TaskItemStatus.InProgress ||
-         request.Status == TaskItemStatus.Completed))
     {
-        throw new BusinessRuleException("A blocked task cannot be started or completed.");
-    }
-    // check task prereqs;SM
-    if (request.Status == TaskItemStatus.InProgress ||
-        request.Status == TaskItemStatus.Completed)
-    {
-        // Find task in database; SM
+        // Find the task in the database; SM
         var task = await db.Tasks
             .Include(t => t.Assignees)
             .Include(t => t.Prerequisites)
             .FirstOrDefaultAsync(t => t.Id == taskId, ct);
 
         if (task == null)
+        {
             throw new NotFoundException("Task not found.");
+        }
 
         // Only an assignee, Project Manager, or Admin may change status; SM
         var user = await currentUser.GetRequiredAsync(ct);
@@ -76,7 +55,7 @@ public class TaskProgressService(
             return new StatusUpdateResult(task.ToDto(), []);
         }
 
-        // Blocked tasks cannot be started or completed.
+        // Blocked tasks cannot be started or completed; SM
         if (task.Status == TaskItemStatus.Blocked &&
             (request.Status == TaskItemStatus.InProgress ||
              request.Status == TaskItemStatus.Completed))
@@ -109,7 +88,7 @@ public class TaskProgressService(
             }
         }
 
-        // Ensure all prerequisites are satisfied; SM
+        // Ensure all prerequisites are satisfied before starting/completing; SM
         if (request.Status == TaskItemStatus.InProgress ||
             request.Status == TaskItemStatus.Completed)
         {
@@ -130,19 +109,16 @@ public class TaskProgressService(
         if (request.Status == TaskItemStatus.Completed)
         {
             task.CompletedAtUtc = DateTime.UtcNow;
-
-            // New completion requires a fresh approval when enabled; SM
-            task.IsApproved = false;
-            task.ApprovedAtUtc = null;
         }
         else
         {
             task.CompletedAtUtc = null;
-
-            // Unfinished tasks cannot retain approval; SM
-            task.IsApproved = false;
-            task.ApprovedAtUtc = null;
         }
+
+        // A new completion requires a fresh approval, and unfinished
+        // tasks cannot retain approval; SM
+        task.IsApproved = false;
+        task.ApprovedAtUtc = null;
 
         await db.SaveChangesAsync(ct);
 
@@ -156,7 +132,7 @@ public class TaskProgressService(
                 taskId, ct);
         }
 
-        // Notify about the status change (from main); SM
+        // Notify about the status change; SM
         await notifications.NotifyTaskStatusChangedAsync(
             task, previousStatus, request.Status, ct);
 
@@ -164,39 +140,11 @@ public class TaskProgressService(
             task.ToDto(),
             unlockedTaskIds);
     }
-    var previousStatus = task.Status;
-    task.Status = request.Status;
-    if (request.Status == TaskItemStatus.Completed)
-        task.CompletedAtUtc = DateTime.UtcNow;
-    else
-        task.CompletedAtUtc = null;
-    await db.SaveChangesAsync(ct);
-    // prepare to open preceding tasks; SM
-    IReadOnlyList<int> unlockedTaskIds = [];
-    if (request.Status == TaskItemStatus.Completed)
-        unlockedTaskIds = await dependencies.ResolveUnlocksAsync(taskId, ct);
-    if (previousStatus != request.Status)
-        await notifications.NotifyTaskStatusChangedAsync(task, previousStatus, request.Status, ct);
-    return new StatusUpdateResult(task.ToDto(), unlockedTaskIds);
-}
-public async Task<CommentDto> AddCommentAsync(
+
+    public async Task<CommentDto> AddCommentAsync(
         int taskId,
         AddCommentRequest request,
         CancellationToken ct = default)
-{
-    // check task in DB;SM
-    var taskExists = await db.Tasks.AnyAsync(t => t.Id == taskId, ct);
-    if (!taskExists)
-        throw new NotFoundException("Task not found.");
-    // identify commenting user; SM
-    var user = await currentUser.GetRequiredAsync(ct);
-    // non-empty comment
-    if (string.IsNullOrWhiteSpace(request.Text))
-        throw new BusinessRuleException("Comment cannot be empty.");
-    if (request.Text.Length > 2000)
-        throw new BusinessRuleException("Comment cannot exceed 2000 characters.");
-    // create new comment; SM
-    var comment = new Comment
     {
         // Check task exists; SM
         var taskExists = await db.Tasks
