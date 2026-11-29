@@ -10,8 +10,14 @@ public class HorizonApiClient(HttpClient http) : IHorizonApiClient
     private static readonly JsonSerializerOptions Json = ContractJson.Options;
 
     // ----- Users -----
-    public Task<IReadOnlyList<UserDto>> GetUsersAsync(CancellationToken ct = default) =>
-        SendAsync<IReadOnlyList<UserDto>>(HttpMethod.Get, "api/users", null, ct);
+    public Task<IReadOnlyList<UserDto>> GetUsersAsync(string? search = null, CancellationToken ct = default)
+    {
+        var url = string.IsNullOrWhiteSpace(search)
+            ? "api/users"
+            : $"api/users?search={Uri.EscapeDataString(search)}";
+
+        return SendAsync<IReadOnlyList<UserDto>>(HttpMethod.Get, url, null, ct);
+    }
 
     public Task<UserDto> CreateUserAsync(CreateUserRequest request, CancellationToken ct = default) =>
         SendAsync<UserDto>(HttpMethod.Post, "api/users", request, ct);

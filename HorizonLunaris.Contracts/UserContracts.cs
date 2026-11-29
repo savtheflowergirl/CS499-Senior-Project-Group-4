@@ -12,3 +12,4 @@ public record CreateUserRequest(
 
 public record UpdateUserEmailRequest(
     [param: Required, EmailAddress, StringLength(200)] string Email);
+

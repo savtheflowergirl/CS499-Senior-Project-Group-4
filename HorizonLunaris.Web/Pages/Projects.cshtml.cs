@@ -22,7 +22,7 @@ public class ProjectsModel(IHorizonApiClient api) : PageModel
         try
         {
             Projects = await api.GetProjectsAsync(ct);
-            Users = await api.GetUsersAsync(ct);
+            var users = await api.GetUsersAsync(null, ct);
             if (projectId.HasValue)
             {
                Tasks = await api.GetTasksAsync(projectId.Value, ct);

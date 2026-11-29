@@ -31,16 +31,19 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
     {
         try
         {
+            // MUST keep this so the base page model can populate the left sidebar's user switcher UI
             await LoadUsersAsync(ct);
-            var users = Users;
 
-            Members = users.Select(u => new TeamMemberRow
+            // Fetch the filtered search results specifically for the main Members grid
+            var searchResults = await _api.GetUsersAsync(Search, ct);
+
+            Members = searchResults.Select(u => new TeamMemberRow
             {
-                Id    = u.Id,
-                Name  = u.Name,
+                Id = u.Id,
+                Name = u.Name,
                 Email = u.Email,
                 // "ProjectManager" -> "Project Manager"
-                Role  = Regex.Replace(u.Role.ToString(), "(?<!^)([A-Z])", " $1")
+                Role = Regex.Replace(u.Role.ToString(), "(?<!^)([A-Z])", " $1")
             }).ToList();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -51,14 +54,6 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
         }
 
         await LoadActiveTaskCountsAsync(ct);
-
-        if (!string.IsNullOrWhiteSpace(Search))
-        {
-            Members = Members.Where(m =>
-                m.Name.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
-                m.Email.Contains(Search, StringComparison.OrdinalIgnoreCase) ||
-                m.Role.Contains(Search, StringComparison.OrdinalIgnoreCase)).ToList();
-        }
     }
 
     public async Task<IActionResult> OnPostCreateUserAsync(CancellationToken ct)
