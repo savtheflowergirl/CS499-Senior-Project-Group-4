@@ -29,7 +29,7 @@ public abstract class HorizonPageModel(IHorizonApiClient api) : PageModel
 
     protected async Task LoadUsersAsync(CancellationToken ct)
     {
-        Users = await Api.GetUsersAsync(ct);
+        Users = await api.GetUsersAsync(null, ct);
         var id = HttpContext.Session.GetInt32(UserHeaderHandler.SessionKey);
         CurrentUser = Users.FirstOrDefault(u => u.Id == id);
     }

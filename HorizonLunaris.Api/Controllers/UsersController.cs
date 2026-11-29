@@ -12,9 +12,25 @@ namespace HorizonLunaris.Api.Controllers;
 public class UsersController(HorizonLunarisDbContext db, IUserManagementService userManagement) : ControllerBase
 {
     [HttpGet]
-    public async Task<IActionResult> GetAll(CancellationToken ct)
+    public async Task<IActionResult> GetAll([FromQuery] string? search, CancellationToken ct)
     {
-        var users = await db.Users.AsNoTracking().OrderBy(u => u.Id).ToListAsync(ct);
+        var query = db.Users.AsNoTracking();
+
+        // Apply search filter if the user typed something in the search bar
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var lowerSearch = search.ToLower();
+            query = query.Where(u =>
+                u.Name.ToLower().Contains(lowerSearch) ||
+                u.Email.ToLower().Contains(lowerSearch));
+        }
+
+        // You might want to order by Role then Name instead of Id for the UI
+        var users = await query
+            .OrderBy(u => u.Role)
+            .ThenBy(u => u.Name)
+            .ToListAsync(ct);
+
         return Ok(users.Select(u => u.ToDto()).ToList());
     }
 
