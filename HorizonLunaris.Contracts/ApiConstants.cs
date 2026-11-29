@@ -3,11 +3,6 @@ using System.Text.Json.Serialization;
 
 namespace HorizonLunaris.Contracts;
 
-public static class ApiHeaders
-{
-    /// <summary>Identifies the acting user. The prototype has no login; the UI sends this header.</summary>
-    public const string UserId = "X-User-Id";
-}
 
 public static class ContractJson
 {

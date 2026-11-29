@@ -399,13 +399,12 @@ html, body {
     font-size: 14px;
 }
 
-<<<<<<< HEAD
 .row-card select {
     background: var(--control);
     color: var(--ink);
     border: 1px solid var(--border-subtle);
 }
-=======
+
 .email-settings { margin-bottom: 20px; }
 .email-settings-form { max-width: 520px; }
 .email-settings-form input[type=email] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--control); color: var(--ink); font: inherit; }
@@ -437,7 +436,6 @@ html, body {
 }
 .btn.small { margin-top: 0; padding: 6px 12px; font-size: 13px; }
 .calendar-link { display: inline-block; text-decoration: none; white-space: nowrap; }
->>>>>>> dbf9669661a4f908ee4687d3cedc33b90c1a0d07
 
 /* Badges (Neon Outline Style) */
 .badge {
