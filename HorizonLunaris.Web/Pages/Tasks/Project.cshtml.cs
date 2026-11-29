@@ -222,6 +222,82 @@ public class ProjectModel(IHorizonApiClient api) : HorizonPageModel(api)
         return RedirectToPage(new { id });
     }
 
+    // Edit an existing task; SM
+    public async Task<IActionResult> OnPostEditTaskAsync(
+        int id,
+        int taskId,
+        string title,
+        string? description,
+        DateTime? dueDate,
+        CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(title))
+        {
+            ErrorMessage = "Task title is required.";
+            return RedirectToPage(new { id });
+        }
+
+        try
+        {
+            DateTime? dueUtc = dueDate is { } d
+                ? DateTime.SpecifyKind(d.Date, DateTimeKind.Utc)
+                : null;
+
+            var request = new UpdateTaskRequest(
+                title.Trim(),
+                string.IsNullOrWhiteSpace(description)
+                    ? null
+                    : description.Trim(),
+                dueUtc);
+
+            var task = await Api.UpdateTaskAsync(
+                taskId, request, ct);
+
+            Message = $"Task \"{task.Title}\" updated successfully.";
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or ApiException)
+        {
+            ErrorMessage = ex.Message;
+        }
+
+        return RedirectToPage(new { id });
+    }
+
+    // Delete task using the selected chain deletion option; SM
+    public async Task<IActionResult> OnPostDeleteTaskAsync(
+        int id,
+        int taskId,
+        TaskDeletionMode deletionMode,
+        CancellationToken ct)
+    {
+        try
+        {
+            // Send the selected deletion option to the API; SM
+            var request = new DeleteTaskRequest(deletionMode);
+
+            await Api.DeleteTaskAsync(taskId, request, ct);
+
+            Message = deletionMode switch
+            {
+                TaskDeletionMode.DeleteChildren =>
+                    "Task and all its subtasks deleted successfully.",
+
+                TaskDeletionMode.KeepChildren =>
+                    "Task deleted successfully. Its subtasks were preserved.",
+
+                _ => "Task deleted successfully."
+            };
+        }
+        catch (Exception ex) when (
+            ex is HttpRequestException or ApiException)
+        {
+            ErrorMessage = ex.Message;
+        }
+
+        return RedirectToPage(new { id });
+    }
+
     // ----- Feature 2 -----
 
     public async Task<IActionResult> OnPostUpdateStatusAsync(

@@ -208,6 +208,66 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
             {
                 throw new BusinessRuleException("Task description is too long.");
             }
+            
+            var requestedIds = request.AssigneeIds.Distinct().ToArray();
+            var assignees = await db.Users
+                .Where(user => requestedIds.Contains(user.Id))
+                .ToListAsync(ct);
+            if (assignees.Count != requestedIds.Length)
+            {
+                throw new NotFoundException("One or more assigned users were not found.");
+            }
+
+            // Update task information; SM
+            task.Title = request.Title.Trim();
+            task.Description = request.Description;
+            task.DueDateUtc = request.DueDateUtc;
+            
+            task.Assignees.Clear();
+            foreach (var assignee in assignees)
+            {
+                task.Assignees.Add(assignee);
+            }
+
+            // Save changes to database; SM
+            await db.SaveChangesAsync(ct);
+
+            return task.ToDto();
+        }
+    public async Task<TaskDto> UpdateTaskAsync(
+                int taskId,
+                UpdateTaskRequest request,
+                CancellationToken ct = default)
+    {
+        // Only Project Managers can edit tasks; SM
+        await currentUser.GetRequiredProjectManagerAsync(ct);
+
+        // Find the requested task; SM
+        var task = await db.Tasks
+            .Include(t => t.Assignees)
+            .Include(t => t.Prerequisites)
+            .FirstOrDefaultAsync(t => t.Id == taskId, ct);
+
+        if (task == null)
+        {
+            throw new NotFoundException("Task not found.");
+        }
+
+        // Validate the updated title; SM
+        if (string.IsNullOrWhiteSpace(request.Title))
+            {
+                throw new BusinessRuleException("Task title cannot be empty.");
+            }
+
+            if (request.Title.Trim().Length > 200)
+            {
+                throw new BusinessRuleException("Task title is too long.");
+            }
+
+            if (request.Description?.Length > 4000)
+            {
+                throw new BusinessRuleException("Task description is too long.");
+            }
 
             // Update task information; SM
             task.Title = request.Title.Trim();

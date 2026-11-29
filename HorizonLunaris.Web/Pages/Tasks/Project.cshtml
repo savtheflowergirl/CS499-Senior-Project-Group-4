@@ -168,8 +168,15 @@
 
                             <!-- Due date -->
                             <div>
-                                @(t.DueDateUtc?.ToString("yyyy-MM-dd") ?? "\u2014")
-                            </div>
+                                @if (t.DueDateUtc is { } dueDate)
+                                {
+                                    <span>@dueDate.ToString("yyyy-MM-dd")</span>
+                                    <a class="btn small calendar-link" href="@GoogleCalendarLink.Create(t.Title, dueDate)" target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>
+                                }
+                                else
+                                {
+                                    <span>\u2014</span>
+                                }
 
                             <!-- Dependencies -->
                             <div>
