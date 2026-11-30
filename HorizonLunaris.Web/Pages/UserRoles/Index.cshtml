@@ -76,6 +76,17 @@
                                 <input type="email" name="email" value="@m.Email" maxlength="200" required aria-label="Email for @m.Name" />
                                 <button type="submit" class="btn small">Save</button>
                             </form>
+
+                            <form method="post" asp-page-handler="SetPassword" class="user-email-form" style="margin-top: 6px;">
+                                <input type="hidden" name="userId" value="@m.Id" />
+                                <input type="password"
+                                       name="newPassword"
+                                       placeholder="Set new password"
+                                       minlength="6"
+                                       required
+                                       aria-label="New password for @m.Name" />
+                                <button type="submit" class="btn small">Set Password</button>
+                            </form>
                         }
                         else
                         {

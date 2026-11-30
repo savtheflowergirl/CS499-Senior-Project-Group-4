@@ -26,6 +26,29 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
     [BindProperty] public string NewEmail { get; set; } = "";
     [BindProperty] public UserRole NewRole { get; set; } = UserRole.TeamMember;
 
+    public async Task<IActionResult> OnPostSetPasswordAsync(
+           int userId,
+           string newPassword,
+           CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(newPassword))
+        {
+            ErrorMessage = "Password cannot be empty.";
+            return RedirectToPage(new { Search });
+        }
+
+        try
+        {
+            await _api.SetUserPasswordAsync(userId, newPassword, ct);
+            Message = "User password updated.";
+        }
+        catch (Exception ex) when (ex is HttpRequestException or ApiException)
+        {
+            ErrorMessage = ex.Message;
+        }
+
+        return RedirectToPage(new { Search });
+    }
 
     public async Task OnGetAsync(CancellationToken ct)
     {
