@@ -1,5 +1,4 @@
 @{
-    // Razor Pages route value, e.g. "/Index", "/UserRoles/Index"
     var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
     string Active(string prefix) =>
         page.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "nav-btn active" : "nav-btn";
@@ -31,6 +30,7 @@
                 <div class="sidebar-account">
                     <span class="muted">Signed in as @User.Identity.Name</span>
                     <form method="post" asp-controller="Account" asp-action="Logout">
+                        @Html.AntiForgeryToken()
                         <button type="submit" class="nav-btn logout-btn">Log out</button>
                     </form>
                 </div>
