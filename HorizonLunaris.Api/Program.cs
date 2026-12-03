@@ -1,4 +1,3 @@
-
 using System.Text.Json.Serialization;
 using HorizonLunaris.Api.Services;
 using HorizonLunaris.Data;
@@ -115,10 +114,15 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapGet("/api/antiforgery/token", (Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery, HttpContext httpContext) =>
+{
+    var tokens = antiforgery.GetAndStoreTokens(httpContext);
+    return Results.Ok(new { token = tokens.RequestToken });
+}).AllowAnonymous();
+
 app.MapControllers();
 
 app.Run();
 
 // Allows integration tests to reference the application
 public partial class Program;
-
