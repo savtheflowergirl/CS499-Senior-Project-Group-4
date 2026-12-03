@@ -15,11 +15,7 @@
 </head>
 <body>
     <div class="app-shell">
-
-        <!-- Left Navigation Panel -->
         <nav class="sidebar">
-
-            <!-- Updated Logo and Title Section -->
             <div class="brand-header">
                 <img src="~/images/logo.png" alt="Horizon Lunaris Logo" class="brand-logo" />
                 <div class="app-title">Horizon Lunaris</div>
@@ -29,13 +25,21 @@
             <a class="@Active("/Tasks")" asp-page="/Tasks/Index">Task Management</a>
             <a class="@Active("/Automations")" asp-page="/Automations/Index">Automations</a>
             <a class="@Active("/UserRoles")" asp-page="/UserRoles/Index">User Roles</a>
+
+            @if (User.Identity?.IsAuthenticated == true)
+            {
+                <div class="sidebar-account">
+                    <span class="muted">Signed in as @User.Identity.Name</span>
+                    <form method="post" asp-controller="Account" asp-action="Logout">
+                        <button type="submit" class="nav-btn logout-btn">Log out</button>
+                    </form>
+                </div>
+            }
         </nav>
 
-        <!-- Main Content Area -->
         <main class="content">
             @RenderBody()
         </main>
-
     </div>
 </body>
 </html>
