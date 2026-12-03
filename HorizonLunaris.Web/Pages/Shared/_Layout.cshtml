@@ -1,5 +1,4 @@
 @{
-    // Razor Pages route value, e.g. "/Index", "/UserRoles/Index"
     var page = ViewContext.RouteData.Values["page"]?.ToString() ?? "";
     string Active(string prefix) =>
         page.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ? "nav-btn active" : "nav-btn";
@@ -27,7 +26,7 @@
 
             <a class="@(page == "/Index" ? "nav-btn active" : "nav-btn")" asp-page="/Index">Dashboard</a>
             <a class="@Active("/Tasks")" asp-page="/Tasks/Index">Task Management</a>
-            <a class="@Active("/Automations")" asp-page="/Automations/Index">Automations</a>
+            <a class="@Active("/Automations")" asp-page="/Automations/Index">Task Completion</a>
             <a class="@Active("/UserRoles")" asp-page="/UserRoles/Index">User Roles</a>
 
             @if (User.Identity?.IsAuthenticated == true)
@@ -47,11 +46,9 @@
             }
         </nav>
 
-        <!-- Main Content Area -->
         <main class="content">
             @RenderBody()
         </main>
-
     </div>
 </body>
 </html>

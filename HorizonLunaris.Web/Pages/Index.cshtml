@@ -3,5 +3,39 @@
 @{
     ViewData["Title"] = "Dashboard";
 }
+
 <div class="header-banner">Dashboard</div>
-<p class="placeholder-text">Dashboard content goes here. Use the &ldquo;Acting as&rdquo; selector in the sidebar to switch users.</p>
+<p class="placeholder-text">Upcoming tasks assigned to you, ordered by due date.</p>
+
+@if (Model.LoadError is not null)
+{
+    <div class="card error">@Model.LoadError</div>
+}
+else if (Model.UpcomingTasks.Count == 0)
+{
+    <section class="panel">
+        <h2 class="panel-title">Upcoming tasks</h2>
+        <p class="hint">You have no upcoming assigned tasks with a due date.</p>
+    </section>
+}
+else
+{
+    <section class="panel">
+        <h2 class="panel-title">Upcoming tasks</h2>
+        <div class="task-row table-head">
+            <div>Task</div>
+            <div>Project</div>
+            <div>Status</div>
+            <div>Due</div>
+        </div>
+        @foreach (var item in Model.UpcomingTasks)
+        {
+            <div class="row-card task-row">
+                <div>@item.Task.Title</div>
+                <div>@item.ProjectName</div>
+                <div><span class="badge badge-@item.Task.Status.ToString().ToLowerInvariant()">@(item.Task.Status == HorizonLunaris.Domain.Enums.TaskItemStatus.InProgress ? "In Progress" : item.Task.Status.ToString())</span></div>
+                <div>@item.Task.DueDateUtc?.ToLocalTime().ToString("yyyy-MM-dd")</div>
+            </div>
+        }
+    </section>
+}
