@@ -95,7 +95,7 @@ else if (Model.SelectedProjectId is not null)
                     <div>
                         @if (task.Status == HorizonLunaris.Domain.Enums.TaskItemStatus.Completed && task.CompletedAtUtc.HasValue)
                         {
-                            <span>Completed @task.CompletedAtUtc.Value.ToLocalTime().ToString("yyyy-MM-dd")</span>
+                            <span>Completed: @task.CompletedAtUtc.Value.ToLocalTime().ToString("yyyy-MM-dd")</span>
                             @if (task.RequiresReview)
                             {
                                 <span class="badge">@(task.IsApproved ? "Approved" : "Pending review")</span>
@@ -103,7 +103,7 @@ else if (Model.SelectedProjectId is not null)
                         }
                         else if (task.DueDateUtc.HasValue)
                         {
-                            <span>Due @task.DueDateUtc.Value.ToLocalTime().ToString("yyyy-MM-dd")</span>
+                            <span>Due: @task.DueDateUtc.Value.ToLocalTime().ToString("yyyy-MM-dd")</span>
                         }
                         else
                         {
