@@ -19,6 +19,17 @@ public class HorizonApiClient(HttpClient http) : IHorizonApiClient
         return SendAsync<IReadOnlyList<UserDto>>(HttpMethod.Get, url, null, ct);
     }
 
+    public async Task SetUserPasswordAsync(int userId, string newPassword, CancellationToken ct = default)
+    {
+        using var response = await http.PostAsJsonAsync(
+            "api/auth/admin/set-password",
+            new { userId, newPassword },
+            Json,
+            ct);
+
+        await EnsureSuccessAsync(response, ct);
+    }
+
     public Task<UserDto> CreateUserAsync(CreateUserRequest request, CancellationToken ct = default) =>
         SendAsync<UserDto>(HttpMethod.Post, "api/users", request, ct);
 
