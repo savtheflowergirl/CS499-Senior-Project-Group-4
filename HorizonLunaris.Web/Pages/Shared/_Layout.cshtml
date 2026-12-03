@@ -14,7 +14,11 @@
 </head>
 <body>
     <div class="app-shell">
-        <nav class="sidebar">
+
+        <!-- Left Navigation Panel -->
+        <nav class="sidebar" style="display: flex; flex-direction: column;">
+
+            <!-- Updated Logo and Title Section -->
             <div class="brand-header">
                 <img src="~/images/logo.png" alt="Horizon Lunaris Logo" class="brand-logo" />
                 <div class="app-title">Horizon Lunaris</div>
@@ -27,11 +31,16 @@
 
             @if (User.Identity?.IsAuthenticated == true)
             {
-                <div class="sidebar-account">
-                    <span class="muted">Signed in as @User.Identity.Name</span>
-                    <form method="post" asp-controller="Account" asp-action="Logout">
+                <div class="sidebar-footer" style="margin-top: auto; padding-top: 16px;">
+                    <div style="font-size: 13px; color: #a8afc8; margin-bottom: 8px;">
+                        Signed in as <strong>@User.Identity.Name</strong>
+                    </div>
+                    <form action="/Account/Logout" method="post">
                         @Html.AntiForgeryToken()
-                        <button type="submit" class="nav-btn logout-btn">Log out</button>
+                        <button type="submit"
+                                style="width: 100%; padding: 10px 12px; background: transparent; border: 1px solid #414c6d; border-radius: 8px; color: #ff9b9b; font-weight: bold; cursor: pointer; text-align: left;">
+                            Log Out
+                        </button>
                     </form>
                 </div>
             }

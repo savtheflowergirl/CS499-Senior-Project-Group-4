@@ -8,10 +8,12 @@ namespace HorizonLunaris.Web.Services;
 /// </summary>
 public interface IHorizonApiClient
 {
+
     // Users
     Task<IReadOnlyList<UserDto>> GetUsersAsync(string? search = null, CancellationToken ct = default);
     Task<UserDto> CreateUserAsync(CreateUserRequest request, CancellationToken ct = default);
     Task<UserDto> UpdateUserEmailAsync(int userId, UpdateUserEmailRequest request, CancellationToken ct = default);
+    Task SetUserPasswordAsync(int userId, string newPassword, CancellationToken ct = default);
 
     // Feature 1
     Task<IReadOnlyList<ProjectDto>> GetProjectsAsync(CancellationToken ct = default);
