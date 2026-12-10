@@ -46,6 +46,12 @@ public class HorizonApiClient(HttpClient http) : IHorizonApiClient
     public Task<ProjectDto> CreateProjectAsync(CreateProjectRequest request, CancellationToken ct = default) =>
         SendAsync<ProjectDto>(HttpMethod.Post, "api/projects", request, ct);
 
+    public async Task DeleteProjectAsync(int projectId, CancellationToken ct = default)
+    {
+        using var response = await http.DeleteAsync($"api/projects/{projectId}", ct);
+        await EnsureSuccessAsync(response, ct);
+    }
+
     public Task<IReadOnlyList<TaskDto>> GetTasksAsync(int projectId, CancellationToken ct = default) =>
         SendAsync<IReadOnlyList<TaskDto>>(HttpMethod.Get, $"api/projects/{projectId}/tasks", null, ct);
 
@@ -69,7 +75,6 @@ public class HorizonApiClient(HttpClient http) : IHorizonApiClient
             ct);
 
     // Delete task; SM
-    // Delete a task using the selected deletion mode; SM
     public async Task DeleteTaskAsync(
         int taskId,
         DeleteTaskRequest request,
@@ -86,6 +91,7 @@ public class HorizonApiClient(HttpClient http) : IHorizonApiClient
         using var response = await http.SendAsync(message, ct);
         await EnsureSuccessAsync(response, ct);
     }
+
     public Task<TaskDto> AssignAssigneesAsync(int taskId, AssignAssigneesRequest request, CancellationToken ct = default) =>
         SendAsync<TaskDto>(HttpMethod.Put, $"api/tasks/{taskId}/assignees", request, ct);
 
@@ -132,6 +138,7 @@ public class HorizonApiClient(HttpClient http) : IHorizonApiClient
             $"api/tasks/{taskId}/review",
             request,
             ct);
+
     public Task<EmailSenderSettingsDto> GetEmailSenderSettingsAsync(CancellationToken ct = default) =>
         SendAsync<EmailSenderSettingsDto>(HttpMethod.Get, "api/notifications/email-settings", null, ct);
 
