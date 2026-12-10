@@ -1,7 +1,6 @@
 using HorizonLunaris.Contracts;
 using HorizonLunaris.Web.Services;
 using Microsoft.AspNetCore.Mvc;
-using System.ComponentModel.DataAnnotations;
 
 namespace HorizonLunaris.Web.Pages.Tasks;
 
@@ -34,12 +33,6 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
             return RedirectToPage();
         }
 
-        if (NewProject.Name.Trim().Length > 60)
-        {
-            ErrorMessage = "Project name cannot exceed 60 characters.";
-            return RedirectToPage();
-        }
-
         try
         {
             var description = string.IsNullOrWhiteSpace(NewProject.Description) ? null : NewProject.Description.Trim();
@@ -57,11 +50,7 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
 
     public class NewProjectInput
     {
-        [Required(ErrorMessage = "Project name is required.")]
-        [StringLength(60, ErrorMessage = "Project name cannot exceed 60 characters.")]
         public string Name { get; set; } = "";
-
-        [StringLength(500, ErrorMessage = "Description cannot exceed 500 characters.")]
         public string? Description { get; set; }
     }
 }

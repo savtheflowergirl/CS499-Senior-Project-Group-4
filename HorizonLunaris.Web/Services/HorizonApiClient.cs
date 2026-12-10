@@ -154,51 +154,23 @@ public class HorizonApiClient(HttpClient http) : IHorizonApiClient
         return result ?? throw new ApiException((int)response.StatusCode, "The API returned an empty response.");
     }
 
-
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken ct)
     {
         if (response.IsSuccessStatusCode) return;
 
         var message = $"{(int)response.StatusCode} {response.ReasonPhrase}";
-        var text = await response.Content.ReadAsStringAsync(ct);
-
-        if (!string.IsNullOrWhiteSpace(text))
+        try
         {
-            try
-            {
-                using var doc = JsonDocument.Parse(text);
-                var root = doc.RootElement;
-
-                // 1. Extract ASP.NET Core validation field errors (e.g., {"errors": {"Email": ["..."]}})
-                if (root.TryGetProperty("errors", out var errors) && errors.ValueKind == JsonValueKind.Object)
-                {
-                    var fieldErrors = errors.EnumerateObject()
-                        .SelectMany(prop => prop.Value.ValueKind == JsonValueKind.Array
-                            ? prop.Value.EnumerateArray().Select(v => v.GetString())
-                            : [prop.Value.GetString()])
-                        .Where(s => !string.IsNullOrWhiteSpace(s))
-                        .ToList();
-
-                    if (fieldErrors.Count > 0)
-                    {
-                        message = string.Join(" ", fieldErrors);
-                    }
-                }
-                // 2. Otherwise check "detail", then "title"
-                else if (root.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String)
-                {
-                    message = detail.GetString()!;
-                }
-                else if (root.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String)
-                {
-                    message = title.GetString()!;
-                }
-            }
-            catch (JsonException)
-            {
-                // Plain-text error body from API
-                message = text.Trim();
-            }
+            var text = await response.Content.ReadAsStringAsync(ct);
+            using var doc = JsonDocument.Parse(text);
+            if (doc.RootElement.TryGetProperty("detail", out var detail) && detail.ValueKind == JsonValueKind.String)
+                message = detail.GetString()!;
+            else if (doc.RootElement.TryGetProperty("title", out var title) && title.ValueKind == JsonValueKind.String)
+                message = title.GetString()!;
+        }
+        catch (JsonException)
+        {
+            // Not a problem-details body; keep the status text.
         }
 
         throw new ApiException((int)response.StatusCode, message);

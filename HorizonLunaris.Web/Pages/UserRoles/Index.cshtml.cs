@@ -4,16 +4,16 @@ using HorizonLunaris.Domain.Enums;
 using HorizonLunaris.Web.Services;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
-using System.ComponentModel.DataAnnotations;
 
 namespace HorizonLunaris.Web.Pages.UserRoles;
 
 public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
-{ 
+{
+
     public int? CurrentUserId =>
-        int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id)
-            ? id
-            : null;
+    int.TryParse(User.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var id)
+        ? id
+        : null;
 
     private readonly IHorizonApiClient _api = api;
 
@@ -22,18 +22,9 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
     public string? Search { get; set; }
 
     public List<TeamMemberRow> Members { get; private set; } = new();
-
-    [BindProperty]
-    [Required(ErrorMessage = "Name is required.")]
-    [StringLength(60, ErrorMessage = "Name cannot exceed 60 characters.")]
-    public string NewName { get; set; } = "";
-
-    [BindProperty]
-    [StringLength(254, ErrorMessage = "Email cannot exceed 254 characters.")]
-    public string NewEmail { get; set; } = "";
-
-    [BindProperty]
-    public UserRole NewRole { get; set; } = UserRole.TeamMember;
+    [BindProperty] public string NewName { get; set; } = "";
+    [BindProperty] public string NewEmail { get; set; } = "";
+    [BindProperty] public UserRole NewRole { get; set; } = UserRole.TeamMember;
 
     public async Task<IActionResult> OnPostSetPasswordAsync(
            int userId,
@@ -90,36 +81,9 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
 
     public async Task<IActionResult> OnPostCreateUserAsync(CancellationToken ct)
     {
-        var trimmedName = (NewName ?? "").Trim();
-        var trimmedEmail = (NewEmail ?? "").Trim();
-
-        if (string.IsNullOrWhiteSpace(trimmedName))
-        {
-            ErrorMessage = "Name is required.";
-            return RedirectToPage(new { Search });
-        }
-
-        if (trimmedName.Length > 60)
-        {
-            ErrorMessage = "Name cannot exceed 60 characters.";
-            return RedirectToPage(new { Search });
-        }
-
-        if (string.IsNullOrWhiteSpace(trimmedEmail) || !trimmedEmail.Contains('@'))
-        {
-            ErrorMessage = "Please enter a valid email address (e.g., user@example.com).";
-            return RedirectToPage(new { Search });
-        }
-
-        if (trimmedEmail.Length > 254)
-        {
-            ErrorMessage = "Email cannot exceed 254 characters.";
-            return RedirectToPage(new { Search });
-        }
-
         try
         {
-            var user = await _api.CreateUserAsync(new CreateUserRequest(trimmedName, trimmedEmail, NewRole), ct);
+            var user = await _api.CreateUserAsync(new CreateUserRequest(NewName, NewEmail, NewRole), ct);
             Message = $"Created {user.Name} ({user.Email}).";
         }
         catch (Exception ex) when (ex is HttpRequestException or ApiException)

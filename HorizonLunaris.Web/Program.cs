@@ -6,12 +6,14 @@ using System.IO;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 var keyDirectory = Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
     ".horizonlunaris",
     "auth-keys");
 
 Directory.CreateDirectory(keyDirectory);
+
 
 builder.Services.AddRazorPages(options =>
 {
@@ -21,33 +23,19 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddTransient<AuthenticationCookieHandler>();
-builder.Services.AddTransient<CsrfTokenHandler>();
 
 var baseUrl = builder.Configuration["Api:BaseUrl"]
             ?? throw new InvalidOperationException("Api:BaseUrl is not configured.");
 
-builder.Services.AddHttpClient("HorizonApiCsrf", client =>
-{
-    client.BaseAddress = new Uri(baseUrl);
-})
-.ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { UseCookies = false })
-.AddHttpMessageHandler<AuthenticationCookieHandler>();
-
-// The AccountController uses CreateClient("HorizonLunarisApi") for login.
-builder.Services.AddHttpClient("HorizonLunarisApi", client =>
-{
-    client.BaseAddress = new Uri(baseUrl);
-})
-.AddHttpMessageHandler<CsrfTokenHandler>();
-
-// Typed API client for Razor Pages.
 builder.Services
     .AddHttpClient<IHorizonApiClient, HorizonApiClient>(client =>
     {
         client.BaseAddress = new Uri(baseUrl);
     })
-    .AddHttpMessageHandler<AuthenticationCookieHandler>()
-    .AddHttpMessageHandler<CsrfTokenHandler>();
+    .AddHttpMessageHandler<AuthenticationCookieHandler>();
+
+//builder.Services.AddDistributedMemoryCache();
+//builder.Services.AddSession();
 
 builder.Services
     .AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
@@ -68,12 +56,25 @@ builder.Services.AddDataProtection()
 
 builder.Services.AddAuthorization();
 
+// The AccountController uses CreateClient("HorizonLunarisApi") for login.
+builder.Services.AddHttpClient("HorizonLunarisApi", client =>
+{
+    client.BaseAddress = new Uri(baseUrl);
+});
+
+// Existing typed API client for Razor Pages.
+builder.Services.AddHttpClient<IHorizonApiClient, HorizonApiClient>(client =>
+{
+    client.BaseAddress = new Uri(baseUrl);
+});
+
 var app = builder.Build();
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
+//app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
 
