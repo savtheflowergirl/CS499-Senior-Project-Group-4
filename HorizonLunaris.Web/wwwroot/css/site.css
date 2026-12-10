@@ -312,33 +312,6 @@ html, body {
     border-color: var(--accent-green);
 }
 
-/* Safety net so cards never clip wide tables on smaller screens */
-.table-container {
-    width: 100%;
-    overflow-x: auto;
-}
-
-/* Force columns to respect container width and wrap unbroken strings */
-.hl-table {
-    width: 100%;
-    table-layout: fixed;
-    border-collapse: collapse;
-}
-
-    .hl-table th,
-    .hl-table td {
-        overflow-wrap: anywhere; /* Breaks 100+ char strings with no spaces */
-        word-break: break-word; /* Fallback for older browsers */
-        vertical-align: top;
-    }
-
-/* Optional: use this class on a cell if you prefer single-line "..." truncation */
-.hl-truncate {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 /* To achieve the glowing orange border for "Pending PM Review" from your concept image */
 .row-card.pending-review {
     border-color: var(--accent-orange);
