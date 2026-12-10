@@ -23,13 +23,6 @@ public class ProjectsController(IProjectTaskService service) : ControllerBase
     public async Task<IActionResult> Get(int projectId, CancellationToken ct) =>
         Ok(await service.GetProjectAsync(projectId, ct));
 
-    [HttpDelete("{projectId:int}")]
-    public async Task<IActionResult> Delete(int projectId, CancellationToken ct)
-    {
-        await service.DeleteProjectAsync(projectId, ct);
-        return NoContent();
-    }
-
     [HttpGet("{projectId:int}/tasks")]
     public async Task<IActionResult> GetTasks(int projectId, CancellationToken ct) =>
         Ok(await service.GetTasksAsync(projectId, ct));

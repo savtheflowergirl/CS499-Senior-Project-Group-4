@@ -42,24 +42,10 @@ public class IndexModel(IHorizonApiClient api) : HorizonPageModel(api)
         }
         catch (Exception ex) when (ex is HttpRequestException or ApiException)
         {
+            // e.g. "Only a Project Manager can perform this action."
             ErrorMessage = ex.Message;
             return RedirectToPage();
         }
-    }
-
-    public async Task<IActionResult> OnPostDeleteProjectAsync(int projectId, CancellationToken ct)
-    {
-        try
-        {
-            await Api.DeleteProjectAsync(projectId, ct);
-            Message = "Project deleted successfully.";
-        }
-        catch (Exception ex) when (ex is HttpRequestException or ApiException)
-        {
-            ErrorMessage = ex.Message;
-        }
-
-        return RedirectToPage();
     }
 
     public class NewProjectInput

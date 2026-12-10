@@ -18,13 +18,16 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
         CreateProjectRequest request,
         CancellationToken ct = default)
     {
+        // make sure this feature is only availiable to PM; SM
         var user = await currentUser.GetRequiredProjectManagerAsync(ct);
 
+        // check project name; SM
         if (string.IsNullOrWhiteSpace(request.Name))
         {
             throw new BusinessRuleException("Project name cannot be null.");
         }
 
+        // create project; SM
         var project = new Project
         {
             Name = request.Name.Trim(),
@@ -33,6 +36,7 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
             CreatedAtUtc = DateTime.UtcNow
         };
 
+        // add project to database list; SM
         db.Projects.Add(project);
         await db.SaveChangesAsync(ct);
 
@@ -41,90 +45,49 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
 
     public async Task<IReadOnlyList<ProjectDto>> GetProjectsAsync(CancellationToken ct = default)
     {
+        // pull all projects listed in database;SM
         var projects = await db.Projects
             .OrderBy(p => p.Id)
             .ToListAsync(ct);
 
+        // return to homepage list; SM
         return projects.Select(p => p.ToDto()).ToList();
     }
 
     public async Task<ProjectDto> GetProjectAsync(int projectId, CancellationToken ct = default)
     {
+        // find project by its name id;SM
         var project = await db.Projects.FindAsync(new object[] { projectId }, ct);
 
+        // make sure project exists in database;SM
         if (project == null)
         {
             throw new NotFoundException("Project not found.");
         }
 
+        // if it exists, return project;SM
         return project.ToDto();
-    }
-
-    public async Task DeleteProjectAsync(int projectId, CancellationToken ct = default)
-    {
-        await currentUser.GetRequiredAdminAsync(ct);
-
-        var project = await db.Projects
-            .FirstOrDefaultAsync(candidate => candidate.Id == projectId, ct);
-
-        if (project is null)
-        {
-            throw new NotFoundException("Project not found.");
-        }
-
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
-
-        var tasks = await db.Tasks
-            .Where(task => task.ProjectId == projectId)
-            .ToListAsync(ct);
-        var taskIds = tasks.Select(task => task.Id).ToArray();
-
-        if (taskIds.Length > 0)
-        {
-            var dependencies = await db.TaskDependencies
-                .Where(dependency =>
-                    taskIds.Contains(dependency.DependentTaskId) ||
-                    taskIds.Contains(dependency.PrerequisiteTaskId))
-                .ToListAsync(ct);
-            db.TaskDependencies.RemoveRange(dependencies);
-
-            foreach (var task in tasks)
-            {
-                task.ParentTaskId = null;
-            }
-
-            await db.SaveChangesAsync(ct);
-
-            var comments = await db.Comments
-                .Where(comment => taskIds.Contains(comment.TaskItemId))
-                .ToListAsync(ct);
-            db.Comments.RemoveRange(comments);
-
-            await db.SaveChangesAsync(ct);
-            db.Tasks.RemoveRange(tasks);
-            await db.SaveChangesAsync(ct);
-        }
-
-        db.Projects.Remove(project);
-        await db.SaveChangesAsync(ct);
-        await transaction.CommitAsync(ct);
     }
 
     public async Task<TaskDto> CreateTaskAsync(int projectId, CreateTaskRequest request, CancellationToken ct = default)
     {
+        // only PM editorr can make tasks; SM
         await currentUser.GetRequiredProjectManagerAsync(ct);
 
+        // project is in database;SM
         var project = await db.Projects.FindAsync(new object[] { projectId }, ct);
         if (project == null)
         {
             throw new NotFoundException("Project not found.");
         }
 
+        // title is valid;SM
         if (string.IsNullOrWhiteSpace(request.Title))
         {
             throw new BusinessRuleException("Task title cannot be null.");
         }
 
+        // must have valid parent task value;SM
         if (request.ParentTaskId.HasValue)
         {
             var parentTask = await db.Tasks.FindAsync(new object[] { request.ParentTaskId.Value }, ct);
@@ -167,12 +130,14 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
 
     public async Task<IReadOnlyList<TaskDto>> GetTasksAsync(int projectId, CancellationToken ct = default)
     {
+        // checj project exists in DB; SM
         var project = await db.Projects.FindAsync(new object[] { projectId }, ct);
         if (project == null)
         {
             throw new NotFoundException("Project not found.");
         }
 
+        // find all tasks within project; SM
         var tasks = await db.Tasks
             .Where(t => t.ProjectId == projectId)
             .Include(t => t.Assignees)
@@ -180,21 +145,25 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
             .OrderBy(t => t.Id)
             .ToListAsync(ct);
 
+        // return task list; SM
         return tasks.Select(t => t.ToDto()).ToList();
     }
 
     public async Task<TaskDto> GetTaskAsync(int taskId, CancellationToken ct = default)
     {
+        // find task by name
         var task = await db.Tasks
             .Include(t => t.Assignees)
             .Include(t => t.Prerequisites)
             .FirstOrDefaultAsync(t => t.Id == taskId, ct);
 
+        // Check if the task exists
         if (task == null)
         {
             throw new NotFoundException("Task not found.");
         }
 
+        // if found, return requested task; SM
         return task.ToDto();
     }
 
@@ -241,8 +210,10 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
         UpdateTaskRequest request,
         CancellationToken ct = default)
     {
+        // Only Project Managers can edit tasks; SM
         await currentUser.GetRequiredProjectManagerAsync(ct);
 
+        // Find the requested task; SM
         var task = await db.Tasks
             .Include(t => t.Assignees)
             .Include(t => t.Prerequisites)
@@ -253,6 +224,7 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
             throw new NotFoundException("Task not found.");
         }
 
+        // Validate the updated title; SM
         if (string.IsNullOrWhiteSpace(request.Title))
         {
             throw new BusinessRuleException("Task title cannot be empty.");
@@ -268,22 +240,28 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
             throw new BusinessRuleException("Task description is too long.");
         }
 
+        // Update task information; SM
+        // Assignees are changed through AssignAssigneesAsync, not here.
         task.Title = request.Title.Trim();
         task.Description = request.Description;
         task.DueDateUtc = request.DueDateUtc;
 
+        // Save changes to database; SM
         await db.SaveChangesAsync(ct);
 
         return task.ToDto();
     }
 
+    // Delete a task with chain deletion options; SM
     public async Task DeleteTaskAsync(
         int taskId,
         DeleteTaskRequest request,
         CancellationToken ct = default)
     {
+        // Only Project Managers can delete tasks; SM
         await currentUser.GetRequiredProjectManagerAsync(ct);
 
+        // Find the selected task; SM
         var task = await db.Tasks
             .FirstOrDefaultAsync(t => t.Id == taskId, ct);
 
@@ -292,11 +270,13 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
             throw new NotFoundException("Task not found.");
         }
 
+        // Validate the deletion option; SM
         if (!Enum.IsDefined(request.Mode))
         {
             throw new BusinessRuleException("Invalid deletion option.");
         }
 
+        // Load task hierarchy for this project; SM
         var projectTasks = await db.Tasks
             .Where(t => t.ProjectId == task.ProjectId)
             .ToListAsync(ct);
@@ -305,57 +285,77 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
             .Where(t => t.ParentTaskId == taskId)
             .ToList();
 
-        if (request.Mode == TaskDeletionMode.TaskOnly && children.Count > 0)
+        // TaskOnly does not remove subtasks; SM
+        if (request.Mode == TaskDeletionMode.TaskOnly &&
+            children.Count > 0)
         {
-            throw new BusinessRuleException("This task has subtasks. Choose a chain deletion option.");
+            throw new BusinessRuleException(
+                "This task has subtasks. Choose a chain deletion option.");
         }
 
         var tasksToDelete = new List<TaskItem> { task };
 
         if (request.Mode == TaskDeletionMode.DeleteChildren)
         {
-            var queue = new Queue<int>();
+            // Collect all descendants and their depth; SM
+            var queue = new Queue<(int Id, int Depth)>();
             var visited = new HashSet<int> { taskId };
-            queue.Enqueue(taskId);
+
+            queue.Enqueue((taskId, 0));
 
             while (queue.Count > 0)
             {
-                var parentId = queue.Dequeue();
+                var (parentId, depth) = queue.Dequeue();
 
-                foreach (var child in projectTasks.Where(t => t.ParentTaskId == parentId))
+                foreach (var child in projectTasks
+                    .Where(t => t.ParentTaskId == parentId))
                 {
                     if (visited.Add(child.Id))
                     {
                         tasksToDelete.Add(child);
-                        queue.Enqueue(child.Id);
+                        queue.Enqueue((child.Id, depth + 1));
                     }
                 }
             }
         }
 
-        var deletedIds = tasksToDelete.Select(t => t.Id).ToHashSet();
+        var deletedIds = tasksToDelete
+            .Select(t => t.Id)
+            .ToHashSet();
 
-        var hasExternalDependencies = await db.TaskDependencies.AnyAsync(
-            d =>
-                (deletedIds.Contains(d.DependentTaskId) && !deletedIds.Contains(d.PrerequisiteTaskId)) ||
-                (deletedIds.Contains(d.PrerequisiteTaskId) && !deletedIds.Contains(d.DependentTaskId)),
-            ct);
+        // Refuse deletion when dependency links involve surviving tasks; SM
+        var hasExternalDependencies =
+            await db.TaskDependencies.AnyAsync(
+                d =>
+                    (deletedIds.Contains(d.DependentTaskId) &&
+                     !deletedIds.Contains(d.PrerequisiteTaskId)) ||
+                    (deletedIds.Contains(d.PrerequisiteTaskId) &&
+                     !deletedIds.Contains(d.DependentTaskId)),
+                ct);
 
         if (hasExternalDependencies)
         {
-            throw new BusinessRuleException("Cannot delete tasks with dependencies outside the deletion group.");
+            throw new BusinessRuleException(
+                "Cannot delete tasks with dependencies outside the deletion group.");
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(ct);
+        // Keep all database changes atomic; SM
+        await using var transaction =
+            await db.Database.BeginTransactionAsync(ct);
 
+        // Remove dependencies entirely within the deletion group; SM
         var internalDependencies = await db.TaskDependencies
-            .Where(d => deletedIds.Contains(d.DependentTaskId) && deletedIds.Contains(d.PrerequisiteTaskId))
+            .Where(d =>
+                deletedIds.Contains(d.DependentTaskId) &&
+                deletedIds.Contains(d.PrerequisiteTaskId))
             .ToListAsync(ct);
+
         db.TaskDependencies.RemoveRange(internalDependencies);
         await db.SaveChangesAsync(ct);
 
         if (request.Mode == TaskDeletionMode.KeepChildren)
         {
+            // Reassign direct children to the deleted task's parent; SM
             foreach (var child in children)
             {
                 child.ParentTaskId = task.ParentTaskId;
@@ -366,24 +366,22 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
 
         if (request.Mode == TaskDeletionMode.DeleteChildren)
         {
+            // Delete leaf tasks first to respect parent-child restrictions; SM
             var remaining = tasksToDelete.ToDictionary(t => t.Id);
 
             while (remaining.Count > 0)
             {
                 var leafTasks = remaining.Values
-                    .Where(t => !remaining.Values.Any(child => child.ParentTaskId == t.Id))
+                    .Where(t => !remaining.Values.Any(
+                        child => child.ParentTaskId == t.Id))
                     .ToList();
 
                 if (leafTasks.Count == 0)
                 {
-                    throw new BusinessRuleException("Invalid task hierarchy detected.");
+                    throw new BusinessRuleException(
+                        "Invalid task hierarchy detected.");
                 }
 
-                var leafIds = leafTasks.Select(t => t.Id).ToArray();
-                var comments = await db.Comments
-                    .Where(comment => leafIds.Contains(comment.TaskItemId))
-                    .ToListAsync(ct);
-                db.Comments.RemoveRange(comments);
                 db.Tasks.RemoveRange(leafTasks);
                 await db.SaveChangesAsync(ct);
 
@@ -395,10 +393,6 @@ public class ProjectTaskService(HorizonLunarisDbContext db, ICurrentUser current
         }
         else
         {
-            var comments = await db.Comments
-                .Where(comment => comment.TaskItemId == task.Id)
-                .ToListAsync(ct);
-            db.Comments.RemoveRange(comments);
             db.Tasks.Remove(task);
             await db.SaveChangesAsync(ct);
         }
