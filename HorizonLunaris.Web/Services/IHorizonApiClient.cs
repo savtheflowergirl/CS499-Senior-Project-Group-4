@@ -19,6 +19,7 @@ public interface IHorizonApiClient
     Task<IReadOnlyList<ProjectDto>> GetProjectsAsync(CancellationToken ct = default);
     Task<ProjectDto> GetProjectAsync(int projectId, CancellationToken ct = default);
     Task<ProjectDto> CreateProjectAsync(CreateProjectRequest request, CancellationToken ct = default);
+    Task DeleteProjectAsync(int projectId, CancellationToken ct = default);
     Task<IReadOnlyList<TaskDto>> GetTasksAsync(int projectId, CancellationToken ct = default);
     Task<TaskDto> CreateTaskAsync(int projectId, CreateTaskRequest request, CancellationToken ct = default);
     Task<TaskDto> GetTaskAsync(int taskId, CancellationToken ct = default);
